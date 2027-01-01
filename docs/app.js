@@ -42,7 +42,7 @@ function fillDots() {
   for (const d of dotSizes(g)) {
     const o = document.createElement('option');
     o.value = d;
-    o.textContent = d === g ? `${d * d} of ${g * g} (whole module)` : `${d * d} of ${g * g} (${d} x ${d} centre)`;
+    o.textContent = d === g ? `${d} x ${d} (whole)` : `${d} x ${d}`;
     sel.appendChild(o);
   }
   sel.value = dotSizes(g).includes(prev) ? prev : dotSizes(g)[0];
@@ -168,16 +168,16 @@ function drawOutline() {
 let scanTimer = 0;
 function scheduleScanCheck(text, info) {
   clearTimeout(scanTimer);
-  const base = `Version ${info.version} (${info.size} x ${info.size} modules), ${info.modulePx.toFixed(1)} px per module, mask ${info.mask}.`;
-  const warn = info.cellPx < 1 ? ' <span class="bad">The region is too small for this granularity: each pixel of the raster is under one picture pixel.</span>' : '';
+  const base = `Version ${info.version}, ${info.size} x ${info.size} modules of ${info.modulePx.toFixed(1)} px.`;
+  const warn = info.cellPx < 1 ? ' <span class="bad">Square too small for this many pixels per module.</span>' : '';
   setStatus(`${base}${warn}<br>Checking that it scans...`);
   scanTimer = setTimeout(() => {
     const near = scans(text, 1);
     // Far: shrunk to 2.5, 3 and 4 picture pixels per module; 2 of 3 must read.
     const far = [2.5, 3, 4].filter((ppm) => scans(text, Math.max(1, info.modulePx / ppm))).length >= 2;
     const mark = (ok) => (ok ? '<span class="ok">reads</span>' : '<span class="bad">not read</span>');
-    const advice = near && far ? '' : '<br>The built-in checker is stricter than most phone scanners, but a higher far-view strength or contrast, a larger dot or region, or moving the region usually helps.';
-    setStatus(`${base}${warn}<br>Checker, close up: ${mark(near)}. From further away: ${mark(far)}.${advice}`);
+    const advice = near && far ? '' : '<br>Try more far-view strength or contrast, a bigger dot or square, or move the square.';
+    setStatus(`${base}${warn}<br>Scan check: close up ${mark(near)}, from further away ${mark(far)}.${advice}`);
   }, 200);
 }
 
