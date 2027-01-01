@@ -29,6 +29,8 @@ function settings() {
     frame: $('frame').checked,
     minVersion: Math.min(40, Math.max(1, Number($('minVersion').value) || 1)),
     mask: $('mask').value === 'auto' ? 'auto' : Number($('mask').value),
+    logo: $('logo').checked,
+    logoColors: [$('logo0').value, $('logo1').value, $('logo2').value],
   };
 }
 
@@ -302,7 +304,7 @@ function escapeHtml(s) {
 }
 
 $('grain').addEventListener('change', () => { fillDots(); redraw(); });
-for (const id of ['url', 'level', 'dot', 'contrast', 'margin', 'blend', 'quiet', 'solid', 'frame', 'minVersion', 'mask', 'outline']) {
+for (const id of ['url', 'level', 'dot', 'contrast', 'margin', 'blend', 'quiet', 'solid', 'frame', 'minVersion', 'mask', 'outline', 'logo', 'logo0', 'logo1', 'logo2']) {
   $(id).addEventListener('input', () => { showOutputs(); redraw(); });
 }
 window.addEventListener('resize', redraw);

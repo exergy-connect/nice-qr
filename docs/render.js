@@ -21,6 +21,11 @@ export const DEFAULTS = {
   frame: true,      // light frame around solid finders (the separator)
   minVersion: 1,
   mask: 'auto',     // 'auto' = mask that best fits the picture, or 0..7
+  logo: true,       // Exergy infinity logo in the centre of each finder corner
+  // Top-left, top-right, bottom-left. Kept at or below luminance 0.45 so the
+  // finder centre still reads as dark to scanners.
+  logoColors: ['#e02424', '#00983c', '#2a62ff'],
+  logoLift: 0.12,   // how much lighter than the finder's dark the logo may be
 };
 
 // sRGB-weighted luminance of 0..255 values, result 0..1.
@@ -223,6 +228,26 @@ export function renderQR(src, text, region, options = {}, scale = 1) {
     }
   }
 
+  if (o.logo) {
+    const corners = [[3, 3], [n - 4, 3], [3, n - 4]];
+    corners.forEach(([fx, fy], i) => {
+      // The finder's 3 x 3 centre, in patch pixels.
+      const x0 = ox[(fx - 1 + q) * g] - px0, x1 = ox[(fx + 2 + q) * g] - px0;
+      const y0 = oy[(fy - 1 + q) * g] - py0, y1 = oy[(fy + 2 + q) * g] - py0;
+      // Keep the logo no more than a little lighter than the finder's own
+      // dark, so the centre still reads as one dark block.
+      let bg = 1;
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) {
+        const p = (yy * pw + xx) * 4;
+        bg = Math.min(bg, lum(out[p], out[p + 1], out[p + 2]));
+      }
+      let [r, gg, b] = parseColor(o.logoColors[i] || '#ffffff');
+      const cap = bg + o.logoLift;
+      if (lum(r, gg, b) > cap) [r, gg, b] = toLum(r, gg, b, cap);
+      drawInfinity(out, pw, x0, y0, x1, y1, [r, gg, b]);
+    });
+  }
+
   const modulePx = (region.size / total) * scale;
   return {
     patch: { data: out, width: pw, height: ph, x: px0, y: py0 },
@@ -242,6 +267,75 @@ function finderRing(x, y, n) {
     if (d <= 5 && (best < 0 || d < best)) best = d;
   }
   return best;
+}
+
+// ---- Exergy infinity logo ----
+// The loop from the Exergy Connect favicon (32 x 32 units, stroke 3.35).
+const INFINITY = [
+  [[16, 16], [13.6, 11.4], [9.2, 9.0], [6.5, 11.1]],
+  [[6.5, 11.1], [3.9, 13.1], [4.2, 18.3], [6.8, 20.2]],
+  [[6.8, 20.2], [9.4, 22.1], [13.5, 19.8], [16, 16]],
+  [[16, 16], [18.5, 19.8], [22.6, 22.1], [25.2, 20.2]],
+  [[25.2, 20.2], [27.8, 18.3], [28.1, 13.1], [25.5, 11.1]],
+  [[25.5, 11.1], [22.8, 9.0], [18.4, 11.4], [16, 16]],
+];
+const INFINITY_STROKE = 3.35;
+const INFINITY_BOX = { x0: 4.2 - 1.7, x1: 28.1 + 1.7, y0: 9.5 - 1.7, y1: 21.9 + 1.7 };
+
+let infinityPolyline = null;
+function infinityPoints() {
+  if (infinityPolyline) return infinityPolyline;
+  const pts = [];
+  for (const [a, b, c, d] of INFINITY) {
+    for (let k = 0; k <= 24; k++) {
+      const t = k / 24, u = 1 - t;
+      const w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
+      pts.push([w0 * a[0] + w1 * b[0] + w2 * c[0] + w3 * d[0], w0 * a[1] + w1 * b[1] + w2 * c[1] + w3 * d[1]]);
+    }
+  }
+  infinityPolyline = pts;
+  return pts;
+}
+
+function parseColor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  const v = m ? parseInt(m[1], 16) : 0xffffff;
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+// Draw the loop, antialiased, centred in the box [x0,x1) x [y0,y1) of an RGBA
+// buffer `buf` that is `bw` pixels wide. The box keeps its background.
+function drawInfinity(buf, bw, x0, y0, x1, y1, color) {
+  const bwid = x1 - x0, bhei = y1 - y0;
+  if (bwid < 3 || bhei < 3) return;
+  const lw = INFINITY_BOX.x1 - INFINITY_BOX.x0, lh = INFINITY_BOX.y1 - INFINITY_BOX.y0;
+  const k = Math.min((bwid * 0.96) / lw, (bhei * 0.96) / lh); // pixels per logo unit
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const mx = (INFINITY_BOX.x0 + INFINITY_BOX.x1) / 2, my = (INFINITY_BOX.y0 + INFINITY_BOX.y1) / 2;
+  const half = (INFINITY_STROKE * k) / 2;
+  const pts = infinityPoints().map(([x, y]) => [cx + (x - mx) * k, cy + (y - my) * k]);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      let best = Infinity;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = ax + t * dx - px, ey = ay + t * dy - py;
+        const d2 = ex * ex + ey * ey;
+        if (d2 < best) best = d2;
+      }
+      const cover = Math.max(0, Math.min(1, half - Math.sqrt(best) + 0.5));
+      if (cover <= 0) continue;
+      const p = (y * bw + x) * 4;
+      buf[p] += (color[0] - buf[p]) * cover;
+      buf[p + 1] += (color[1] - buf[p + 1]) * cover;
+      buf[p + 2] += (color[2] - buf[p + 2]) * cover;
+    }
+  }
 }
 
 // Copy a patch into a full RGBA image of the same scale.
