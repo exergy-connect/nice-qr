@@ -1,0 +1,13 @@
+{
+  "name": "nice-qr",
+  "private": true,
+  "type": "module",
+  "description": "Blend a QR code into a region of a picture, using the picture's own coarse pixels",
+  "scripts": {
+    "test": "node tests/decode.test.js"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0"
+  },
+  "license": "Apache-2.0"
+}
