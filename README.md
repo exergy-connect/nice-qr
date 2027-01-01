@@ -6,13 +6,7 @@ Everything runs in the browser. Nothing is uploaded.
 
 ## Use it
 
-The page is in `docs/`. It uses ES modules, so serve it over HTTP rather than opening the file directly:
-
-```
-python3 -m http.server -d docs 8000
-```
-
-Then open http://localhost:8000. To publish it with GitHub Pages, serve from the `docs/` folder of the branch.
+Open https://exergy-connect.github.io/nice-qr/
 
 ## Settings
 
