@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nice-qr: a QR code made from your picture</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>nice-qr</h1>
+    <p>Upload a picture, drag a square where the code should go, and get a QR code drawn from the picture's own pixels. Everything runs in your browser; nothing is uploaded.</p>
+  </header>
+
+  <main>
+    <section id="stage" class="stage empty">
+      <canvas id="view" aria-label="Picture with QR code"></canvas>
+      <div id="drop" class="drop">
+        <p><strong>Drop a picture here</strong>, paste one, or</p>
+        <label class="button">Choose a picture<input id="file" type="file" accept="image/*" hidden></label>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <label class="field wide">URL
+        <input id="url" type="url" value="https://example.com/" spellcheck="false">
+      </label>
+
+      <div class="status" id="status" aria-live="polite">Load a picture to start.</div>
+
+      <label class="field">Quality (error correction)
+        <select id="level">
+          <option value="L">L: recovers 7%</option>
+          <option value="M" selected>M: recovers 15%</option>
+          <option value="Q">Q: recovers 25%</option>
+          <option value="H">H: recovers 30%</option>
+        </select>
+      </label>
+
+      <label class="field">Pixel granularity (pixels per module)
+        <select id="grain">
+          <option value="1">1 (1 x 1)</option>
+          <option value="2">4 (2 x 2)</option>
+          <option value="3" selected>9 (3 x 3)</option>
+          <option value="4">16 (4 x 4)</option>
+          <option value="5">25 (5 x 5)</option>
+        </select>
+      </label>
+
+      <label class="field">Dot size (centre pixels carrying the bit)
+        <select id="dot"></select>
+      </label>
+
+      <label class="field">Dot contrast <output id="contrastOut"></output>
+        <input id="contrast" type="range" min="0.2" max="1" step="0.05" value="0.5">
+      </label>
+
+      <label class="field">Far-view strength <output id="marginOut"></output>
+        <input id="margin" type="range" min="0" max="0.3" step="0.01" value="0.12">
+        <small>How far each whole module must lean to its colour, so the code also reads from a distance.</small>
+      </label>
+
+      <details>
+        <summary>More settings</summary>
+        <label class="field">Outer pixel lean <output id="blendOut"></output>
+          <input id="blend" type="range" min="0" max="1" step="0.05" value="0.1">
+        </label>
+        <label class="field">Quiet zone (modules)
+          <input id="quiet" type="number" min="0" max="4" value="1">
+        </label>
+        <label class="field">Solid patterns
+          <select id="solid">
+            <option value="finders">Finder corners</option>
+            <option value="finders+align" selected>Finder corners and alignment</option>
+            <option value="finders+align+timing">Finders, alignment and timing lines</option>
+            <option value="none">None (all dots)</option>
+          </select>
+        </label>
+        <label class="check"><input id="frame" type="checkbox" checked> Light frame around finder corners</label>
+        <label class="field">Minimum size (QR version 1 to 40)
+          <input id="minVersion" type="number" min="1" max="40" value="1">
+        </label>
+        <label class="field">Mask
+          <select id="mask">
+            <option value="auto" selected>Best fit to the picture</option>
+            <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+          </select>
+        </label>
+        <label class="check"><input id="outline" type="checkbox" checked> Show the region outline</label>
+      </details>
+
+      <label class="field">Download size
+        <select id="scale">
+          <option value="1" selected>1x (picture size)</option>
+          <option value="2">2x</option>
+          <option value="3">3x</option>
+          <option value="4">4x</option>
+        </select>
+      </label>
+      <button id="download" class="button" disabled>Download PNG</button>
+      <p class="hint">Drag on the picture to place the code, drag inside the square to move it, and drag a corner to resize it.</p>
+    </aside>
+  </main>
+
+  <script src="vendor/jsQR.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
